@@ -84,9 +84,9 @@ final class ControllerManager: ObservableObject {
     private static let defaultMapping: [Int: PhysicalInput] = [
         AyhamButton.cross.rawValue: .a, AyhamButton.circle.rawValue: .b,
         AyhamButton.square.rawValue: .x, AyhamButton.triangle.rawValue: .y,
-        AyhamButton.l1.rawValue: .leftShoulder, AyhamButton.r1.rawValue: .rightShoulder,
-        AyhamButton.l2.rawValue: .leftTrigger, AyhamButton.r2.rawValue: .rightTrigger,
-        AyhamButton.l3.rawValue: .leftThumbstickButton, AyhamButton.r3.rawValue: .rightThumbstickButton,
+        AyhamButton.L1.rawValue: .leftShoulder, AyhamButton.R1.rawValue: .rightShoulder,
+        AyhamButton.L2.rawValue: .leftTrigger, AyhamButton.R2.rawValue: .rightTrigger,
+        AyhamButton.L3.rawValue: .leftThumbstickButton, AyhamButton.R3.rawValue: .rightThumbstickButton,
         AyhamButton.start.rawValue: .menu, AyhamButton.select.rawValue: .options,
         AyhamButton.dpadUp.rawValue: .dpadUp, AyhamButton.dpadDown.rawValue: .dpadDown,
         AyhamButton.dpadLeft.rawValue: .dpadLeft, AyhamButton.dpadRight.rawValue: .dpadRight,
