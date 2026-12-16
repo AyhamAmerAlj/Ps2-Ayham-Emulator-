@@ -97,3 +97,10 @@
 "systemfiles.import" = "استيراد ملفات…";
 "systemfiles.contents" = "المحتويات";
 "systemfiles.empty" = "فارغ";
+"controller.pair" = "ربط يد تحكم";
+"controller.search" = "البحث عن أيدي تحكم";
+"controller.search.stop" = "إيقاف البحث";
+"controller.opensettings" = "فتح إعدادات iOS";
+"controller.pair.footer" = "1) شغّل وضع الربط في اليد. 2) اربطها من إعدادات iOS › بلوتوث (الربط يتم من النظام ولا يستطيع أي تطبيق تنفيذه). 3) تظهر هنا تلقائياً. المدعوم: DualShock 4 وDualSense وXbox وSwitch Pro وأيدي MFi. أيدي PlayStation 3 (DualShock 3) غير مدعومة من iOS.";
+"controller.keyboard" = "تم اكتشاف يد تعمل بوضع لوحة المفاتيح";
+"controller.keyboard.footer" = "الأيدي التي تُربط كلوحة مفاتيح بلوتوث تستخدم هذا التوزيع الثابت. ربط الأزرار أعلاه يخص أيدي التحكم الحقيقية فقط.";

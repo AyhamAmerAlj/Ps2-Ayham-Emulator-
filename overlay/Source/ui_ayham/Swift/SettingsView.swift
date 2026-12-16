@@ -108,6 +108,30 @@ struct ControllerSettingsView: View {
                 }
             }
             Section {
+                Button {
+                    controllers.isSearching ? controllers.stopSearch() : controllers.startSearch()
+                } label: {
+                    HStack {
+                        Label(controllers.isSearching ? "controller.search.stop" : "controller.search",
+                              systemImage: "dot.radiowaves.left.and.right")
+                        if controllers.isSearching { Spacer(); ProgressView() }
+                    }
+                }
+                Button("controller.opensettings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+            } header: { Text("controller.pair") } footer: { Text("controller.pair.footer") }
+
+            if controllers.keyboardConnected {
+                Section {
+                    Label("controller.keyboard", systemImage: "keyboard")
+                    ForEach(ControllerManager.keyboardMap.indices, id: \.self) { i in
+                        Text(ControllerManager.keyboardMap[i].label).font(.footnote.monospaced())
+                    }
+                } footer: { Text("controller.keyboard.footer") }
+            }
+
+            Section {
                 ForEach(PS2ButtonInfo.all) { info in
                     HStack {
                         Text(info.title)

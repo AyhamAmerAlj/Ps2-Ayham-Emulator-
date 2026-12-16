@@ -97,3 +97,10 @@
 "systemfiles.import" = "Import files…";
 "systemfiles.contents" = "Contents";
 "systemfiles.empty" = "Empty";
+"controller.pair" = "Pair a controller";
+"controller.search" = "Search for controllers";
+"controller.search.stop" = "Stop searching";
+"controller.opensettings" = "Open iOS Settings";
+"controller.pair.footer" = "1) Put the controller in pairing mode. 2) Pair it in iOS Settings › Bluetooth (iOS does the pairing, an app cannot). 3) It appears here automatically. Supported: DualShock 4, DualSense, Xbox, Switch Pro and MFi controllers. PlayStation 3 (DualShock 3) controllers are not supported by iOS.";
+"controller.keyboard" = "Gamepad in keyboard mode detected";
+"controller.keyboard.footer" = "Controllers that pair as a Bluetooth keyboard use this fixed layout. Button mapping above applies to real game controllers only.";

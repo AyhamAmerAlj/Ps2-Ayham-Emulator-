@@ -78,8 +78,18 @@ final class ControllerManager: ObservableObject {
     @Published private(set) var controllerName: String?
     @Published var mapping: [Int: PhysicalInput]          // AyhamButton.rawValue -> physical input
     @Published var listeningFor: AyhamButton?             // set while the user is remapping
+    @Published private(set) var keyboardConnected = false // gamepads that pair as a Bluetooth keyboard
+    @Published private(set) var isSearching = false
 
-    var isConnected: Bool { controllerName != nil }
+    var isConnected: Bool { controllerName != nil || keyboardConnected }
+
+    /// Fixed layout used by gamepads that present themselves as a Bluetooth keyboard.
+    static let keyboardMap: [(key: GCKeyCode, button: AyhamButton, label: String)] = [
+        (.upArrow, .dpadUp, "↑"), (.downArrow, .dpadDown, "↓"), (.leftArrow, .dpadLeft, "←"), (.rightArrow, .dpadRight, "→"),
+        (.keyZ, .cross, "Z → ✕"), (.keyX, .circle, "X → ○"), (.keyA, .square, "A → □"), (.keyS, .triangle, "S → △"),
+        (.keyQ, .L1, "Q → L1"), (.keyW, .R1, "W → R1"), (.keyE, .L2, "E → L2"), (.keyR, .R2, "R → R2"),
+        (.returnOrEnter, .start, "Enter → Start"), (.spacebar, .select, "Space → Select"),
+    ]
 
     private static let defaultMapping: [Int: PhysicalInput] = [
         AyhamButton.cross.rawValue: .a, AyhamButton.circle.rawValue: .b,
@@ -110,7 +120,41 @@ final class ControllerManager: ObservableObject {
         nc.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
             self?.refresh()
         }
+        nc.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { [weak self] _ in
+            self?.refreshKeyboard()
+        }
+        nc.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { [weak self] _ in
+            self?.refreshKeyboard()
+        }
         refresh()
+        refreshKeyboard()
+    }
+
+    /// Looks for wireless controllers that are in pairing mode (MFi / DualShock 4 / DualSense / Xbox / Switch Pro).
+    /// iOS itself still does the Bluetooth pairing; an app cannot pair devices by itself.
+    func startSearch() {
+        isSearching = true
+        GCController.startWirelessControllerDiscovery { [weak self] in
+            DispatchQueue.main.async { self?.isSearching = false }
+        }
+    }
+
+    func stopSearch() {
+        GCController.stopWirelessControllerDiscovery()
+        isSearching = false
+    }
+
+    private func refreshKeyboard() {
+        guard let input = GCKeyboard.coalesced?.keyboardInput else {
+            keyboardConnected = false
+            return
+        }
+        keyboardConnected = true
+        input.keyChangedHandler = { _, _, code, pressed in
+            if let entry = Self.keyboardMap.first(where: { $0.key == code }) {
+                AyhamEngine.setButton(entry.button, pressed: pressed)
+            }
+        }
     }
 
     /// Always prefer a connected physical controller; fall back to the on-screen pad when none is present.
