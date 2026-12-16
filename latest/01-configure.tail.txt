@@ -18,8 +18,8 @@ Building for 0.77-20-gc15873b5.
 -- The Swift compiler identification is Apple 6.2.4
 -- Check for working Swift compiler: /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc
 -- Check for working Swift compiler: /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc - works
--- Could NOT find Vulkan (missing: Vulkan_LIBRARY Vulkan_INCLUDE_DIR) (found version "")
-Ayham PS2: building WITHOUT Vulkan; OpenGL ES renderer only.
+-- Found Vulkan: /Users/runner/VulkanSDK/1.4.309.0/iOS/lib/vulkan.framework (found version "1.4.309") found components: glslc glslangValidator
+Ayham PS2: building with Vulkan (MoltenVK) support.
 -- Found ZLIB: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk/usr/lib/libz.tbd (found version "1.2.12")
 -- The ASM compiler identification is AppleClang
 -- Found assembler: /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
@@ -92,6 +92,6 @@ Ayham PS2: building WITHOUT Vulkan; OpenGL ES renderer only.
 -- Found SQLite3: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk/usr/include (found version "3.51.0")
 -- Using Provided nlohmann_json source
 -- Using the single-header code from /Users/runner/work/Ps2-Ayham-Emulator-/Ps2-Ayham-Emulator-/play/deps/Dependencies/nlohmann_json/single_include/
--- Configuring done (96.0s)
--- Generating done (0.6s)
+-- Configuring done (77.4s)
+-- Generating done (0.5s)
 -- Build files have been written to: /Users/runner/work/Ps2-Ayham-Emulator-/Ps2-Ayham-Emulator-/play/build
