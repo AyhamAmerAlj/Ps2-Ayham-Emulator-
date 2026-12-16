@@ -11,6 +11,9 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: write
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -18,7 +21,7 @@ concurrency:
 jobs:
   build-ios:
     name: Build Ayham PS2 (unsigned IPA)
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 150
     env:
       VULKAN_SDK_VERSION: "1.4.309.0"
@@ -28,6 +31,12 @@ jobs:
 
       - name: Prepare log folder
         run: mkdir -p logs
+
+      - name: Select newest Xcode
+        run: |
+          NEW="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$NEW" ]; then sudo xcode-select -s "$NEW"; fi
+          xcode-select -p
 
       - name: Show toolchain
         run: |
@@ -135,3 +144,37 @@ jobs:
           path: AyhamPS2-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish unsigned IPA as a release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "build-${{ github.run_number }}" AyhamPS2-unsigned.ipa \
+            --repo "${{ github.repository }}" \
+            --title "Ayham PS2 build ${{ github.run_number }}" \
+            --notes "Unsigned IPA. Sign it with your own certificate and enable JIT (see README)."
+
+      - name: Publish short build report to build-logs branch
+        if: always()
+        run: |
+          set +e
+          URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@users.noreply.github.com"
+          rm -rf /tmp/lb
+          git clone --depth 1 --branch build-logs "$URL" /tmp/lb 2>/dev/null || { mkdir /tmp/lb; cd /tmp/lb; git init -q -b build-logs; git remote add origin "$URL"; }
+          cd /tmp/lb
+          rm -rf latest && mkdir latest
+          {
+            echo "run: ${{ github.run_number }}  job status: ${{ job.status }}  commit: ${{ github.sha }}"
+            echo "xcode: $(xcode-select -p)"
+          } > latest/info.txt
+          for f in 01-configure 02-build; do
+            [ -f "$GITHUB_WORKSPACE/logs/$f.log" ] || continue
+            grep -n -E "error:|CMake Error|\*\* BUILD FAILED|fatal error|ld: " -B2 -A6 "$GITHUB_WORKSPACE/logs/$f.log" | head -400 > "latest/$f.errors.txt"
+            tail -n 120 "$GITHUB_WORKSPACE/logs/$f.log" > "latest/$f.tail.txt"
+          done
+          git add -A
+          git commit -q -m "build report run ${{ github.run_number }}" || true
+          git push origin build-logs 2>&1 | tail -2
