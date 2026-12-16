@@ -1,0 +1,137 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      play_ref:
+        description: "Override the pinned Play! commit/tag (leave empty to use PLAY_REF)"
+        required: false
+        default: ""
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Build Ayham PS2 (unsigned IPA)
+    runs-on: macos-latest
+    timeout-minutes: 150
+    env:
+      VULKAN_SDK_VERSION: "1.4.309.0"
+    steps:
+      - name: Checkout Ayham PS2
+        uses: actions/checkout@v4
+
+      - name: Prepare log folder
+        run: mkdir -p logs
+
+      - name: Show toolchain
+        run: |
+          sw_vers; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version
+          cmake --version; swift --version
+
+      - name: Fetch Play! engine (pinned, BSD-2-Clause)
+        run: |
+          REF="${{ github.event.inputs.play_ref }}"
+          [ -z "$REF" ] && REF="$(cat PLAY_REF | tr -d '[:space:]')"
+          echo "Using Play! ref: $REF"
+          git clone https://github.com/jpd002/Play-.git play
+          cd play
+          git checkout "$REF"
+          git submodule update --init --recursive
+          echo "Engine license header:"; head -3 License.txt
+
+      - name: Apply Ayham PS2 front-end overlay
+        run: ./scripts/apply_overlay.sh play
+
+      # MoltenVK gives the optional Vulkan renderer. If this step fails the build continues OpenGL-ES-only.
+      - name: Install Vulkan SDK (optional renderer)
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fL --retry 3 --output vulkansdk.zip "https://sdk.lunarg.com/sdk/download/${VULKAN_SDK_VERSION}/mac/vulkansdk-macos-${VULKAN_SDK_VERSION}.zip?Human=true"
+          unzip -q vulkansdk.zip
+          sudo ./InstallVulkan-${VULKAN_SDK_VERSION}.app/Contents/MacOS/InstallVulkan-${VULKAN_SDK_VERSION} in --al --c com.lunarg.vulkan.ios
+          echo "VULKAN_SDK=${HOME}/VulkanSDK/${VULKAN_SDK_VERSION}/iOS" >> "$GITHUB_ENV"
+
+      - name: Configure (CMake + Xcode generator)
+        run: |
+          set -o pipefail
+          cd play && mkdir -p build && cd build
+          cmake .. -G Xcode \
+            -DCMAKE_TOOLCHAIN_FILE=../deps/Dependencies/cmake-ios/ios.cmake \
+            -DTARGET_IOS=ON \
+            -DCMAKE_PREFIX_PATH="${VULKAN_SDK:-}" \
+            2>&1 | tee "$GITHUB_WORKSPACE/logs/01-configure.log"
+
+      - name: Build (Release, unsigned)
+        run: |
+          set -o pipefail
+          cd play/build
+          cmake --build . --config Release --target AyhamPS2 -- \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee "$GITHUB_WORKSPACE/logs/02-build.log"
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="$(find play/build -type d -name AyhamPS2.app -path '*Release-iphoneos*' | head -1)"
+          [ -n "$APP" ] || { echo "::error::AyhamPS2.app not found after build"; exit 1; }
+          echo "App bundle: $APP"
+          rm -rf ipa && mkdir -p ipa/Payload
+          ditto "$APP" "ipa/Payload/AyhamPS2.app"
+          # Make sure nothing carries a signature: the user signs this IPA with their own certificate.
+          rm -rf ipa/Payload/AyhamPS2.app/_CodeSignature
+          find ipa/Payload -name _CodeSignature -prune -exec rm -rf {} + || true
+          codesign --remove-signature ipa/Payload/AyhamPS2.app 2>/dev/null || true
+          for f in ipa/Payload/AyhamPS2.app/Frameworks/*; do [ -e "$f" ] && codesign --remove-signature "$f" 2>/dev/null || true; done
+          (cd ipa && zip -qry ../AyhamPS2-unsigned.ipa Payload)
+          ls -lh AyhamPS2-unsigned.ipa
+
+      - name: Verify IPA contents
+        run: |
+          set -euo pipefail
+          unzip -l AyhamPS2-unsigned.ipa | grep -q "Payload/AyhamPS2.app/Info.plist"
+          rm -rf verify && mkdir verify && unzip -q AyhamPS2-unsigned.ipa -d verify
+          plutil -p verify/Payload/AyhamPS2.app/Info.plist | grep -E "CFBundleIdentifier|CFBundleDisplayName"
+          lipo -archs verify/Payload/AyhamPS2.app/AyhamPS2
+          if codesign -dv verify/Payload/AyhamPS2.app 2>&1 | grep -q "Signature="; then echo "::warning::bundle still has a signature"; else echo "Bundle is unsigned."; fi
+
+      - name: Report errors
+        if: always()
+        run: |
+          {
+            echo "## Ayham PS2 build report"
+            echo "Play! ref: \`$(cat PLAY_REF)\`"
+            if [ -f logs/02-build.log ]; then
+              ERR=$(grep -E "error:|\*\* BUILD FAILED \*\*" logs/02-build.log | sort -u | head -40 || true)
+              if [ -n "$ERR" ]; then echo "### Compiler/linker errors"; echo '```'; echo "$ERR"; echo '```'; fi
+            fi
+            if [ -f logs/01-configure.log ]; then
+              CERR=$(grep -E "CMake Error" -A4 logs/01-configure.log | head -40 || true)
+              if [ -n "$CERR" ]; then echo "### CMake errors"; echo '```'; echo "$CERR"; echo '```'; fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f logs/02-build.log ]; then
+            grep -E "error:" logs/02-build.log | sort -u | head -20 | while read -r line; do echo "::error::$line"; done || true
+          fi
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: logs/
+          retention-days: 30
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AyhamPS2-unsigned-ipa
+          path: AyhamPS2-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
