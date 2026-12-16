@@ -61,9 +61,9 @@ struct PS2ButtonInfo: Identifiable {
     static let all: [PS2ButtonInfo] = [
         .init(button: .cross, title: "✕ Cross"), .init(button: .circle, title: "○ Circle"),
         .init(button: .square, title: "□ Square"), .init(button: .triangle, title: "△ Triangle"),
-        .init(button: .l1, title: "L1"), .init(button: .r1, title: "R1"),
-        .init(button: .l2, title: "L2"), .init(button: .r2, title: "R2"),
-        .init(button: .l3, title: "L3"), .init(button: .r3, title: "R3"),
+        .init(button: .L1, title: "L1"), .init(button: .R1, title: "R1"),
+        .init(button: .L2, title: "L2"), .init(button: .R2, title: "R2"),
+        .init(button: .L3, title: "L3"), .init(button: .R3, title: "R3"),
         .init(button: .start, title: "Start"), .init(button: .select, title: "Select"),
         .init(button: .dpadUp, title: "D-pad ↑"), .init(button: .dpadDown, title: "D-pad ↓"),
         .init(button: .dpadLeft, title: "D-pad ←"), .init(button: .dpadRight, title: "D-pad →"),

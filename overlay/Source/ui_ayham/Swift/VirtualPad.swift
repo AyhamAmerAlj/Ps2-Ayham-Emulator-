@@ -12,8 +12,8 @@ struct VirtualPad: View {
                 // Left cluster
                 VStack(spacing: u * 0.25) {
                     HStack(spacing: u * 0.4) {
-                        PadButton(label: "L2", button: .l2, size: u * 0.55, wide: true)
-                        PadButton(label: "L1", button: .l1, size: u * 0.55, wide: true)
+                        PadButton(label: "L2", button: .L2, size: u * 0.55, wide: true)
+                        PadButton(label: "L1", button: .L1, size: u * 0.55, wide: true)
                     }
                     DPad(size: u * 1.5)
                     Stick(isLeft: true, size: u * 1.35)
@@ -23,8 +23,8 @@ struct VirtualPad: View {
                 // Right cluster
                 VStack(spacing: u * 0.25) {
                     HStack(spacing: u * 0.4) {
-                        PadButton(label: "R1", button: .r1, size: u * 0.55, wide: true)
-                        PadButton(label: "R2", button: .r2, size: u * 0.55, wide: true)
+                        PadButton(label: "R1", button: .R1, size: u * 0.55, wide: true)
+                        PadButton(label: "R2", button: .R2, size: u * 0.55, wide: true)
                     }
                     FaceButtons(size: u)
                     Stick(isLeft: false, size: u * 1.35)
