@@ -67,27 +67,42 @@ final class LibraryStore: ObservableObject {
         }
     }
 
-    /// Copies files picked in the Files app into the app's Documents folder and registers them.
+    /// Files that only make sense next to a .cue / .mds sheet; they are copied but never listed on their own.
+    private static let companionExtensions: Set<String> = ["bin", "mdf", "img", "sub", "ccd", "raw", "wav"]
+
+    /// Copies files picked in the Files app into the app's Documents folder and registers the playable ones.
+    /// Pick a .cue together with its .bin file(s), or an .mds together with its .mdf.
     func importFiles(_ urls: [URL]) {
         isImporting = true
         let dest = URL(fileURLWithPath: AyhamEngine.gamesDirectory())
         DispatchQueue.global(qos: .userInitiated).async {
             var failure: String?
+            var copied: [URL] = []
             for url in urls {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let ext = url.pathExtension.lowercased()
+                let supported = AyhamEngine.isSupportedGamePath(url.path)
+                guard supported || Self.companionExtensions.contains(ext) else {
+                    failure = L("import.unsupported") + " " + url.lastPathComponent
+                    continue
+                }
                 let target = dest.appendingPathComponent(url.lastPathComponent)
                 do {
-                    guard AyhamEngine.isSupportedGamePath(url.path) else {
-                        failure = L("import.unsupported") + " " + url.lastPathComponent
-                        continue
-                    }
                     if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
                     try FileManager.default.copyItem(at: url, to: target)
-                    _ = AyhamEngine.registerGame(atPath: target.path)
+                    copied.append(target)
                 } catch {
                     failure = error.localizedDescription
                 }
+            }
+            // Register after everything is copied so a .cue finds its .bin files.
+            for target in copied where AyhamEngine.isSupportedGamePath(target.path) {
+                _ = AyhamEngine.registerGame(atPath: target.path)
+            }
+            if failure == nil, copied.contains(where: { $0.pathExtension.lowercased() == "bin" }),
+               !copied.contains(where: { $0.pathExtension.lowercased() == "cue" }) {
+                failure = L("import.needscue")
             }
             DispatchQueue.main.async {
                 self.isImporting = false
