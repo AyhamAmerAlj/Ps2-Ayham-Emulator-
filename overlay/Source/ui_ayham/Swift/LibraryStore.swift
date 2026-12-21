@@ -70,30 +70,47 @@ final class LibraryStore: ObservableObject {
     /// Files that only make sense next to a .cue / .mds sheet; they are copied but never listed on their own.
     private static let companionExtensions: Set<String> = ["bin", "mdf", "img", "sub", "ccd", "raw", "wav"]
 
-    /// Copies files picked in the Files app into the app's Documents folder and registers the playable ones.
-    /// Pick a .cue together with its .bin file(s), or an .mds together with its .mdf.
+    /// Copies picked files (or every game file inside picked folders) into the app's Documents folder and registers them.
+    /// Works for the + button, "Open in Ayham PS2" from the Files app, and drag and drop.
     func importFiles(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
         isImporting = true
         let dest = URL(fileURLWithPath: AyhamEngine.gamesDirectory())
         DispatchQueue.global(qos: .userInitiated).async {
             var failure: String?
             var copied: [URL] = []
-            for url in urls {
-                let scoped = url.startAccessingSecurityScopedResource()
-                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+
+            func copyOne(_ url: URL) {
                 let ext = url.pathExtension.lowercased()
                 let supported = AyhamEngine.isSupportedGamePath(url.path)
-                guard supported || Self.companionExtensions.contains(ext) else {
-                    failure = L("import.unsupported") + " " + url.lastPathComponent
-                    continue
-                }
+                guard supported || Self.companionExtensions.contains(ext) else { return }
                 let target = dest.appendingPathComponent(url.lastPathComponent)
+                if url.standardizedFileURL.path == target.standardizedFileURL.path {
+                    copied.append(target)   // already inside the app folder
+                    return
+                }
                 do {
                     if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
                     try FileManager.default.copyItem(at: url, to: target)
                     copied.append(target)
                 } catch {
                     failure = error.localizedDescription
+                }
+            }
+
+            for url in urls {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                if isDir {
+                    let items = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)
+                    while let item = items?.nextObject() as? URL { copyOne(item) }
+                } else {
+                    let ext = url.pathExtension.lowercased()
+                    if !AyhamEngine.isSupportedGamePath(url.path) && !Self.companionExtensions.contains(ext) {
+                        failure = L("import.unsupported") + " " + url.lastPathComponent
+                    }
+                    copyOne(url)
                 }
             }
             // Register after everything is copied so a .cue finds its .bin files.

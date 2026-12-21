@@ -49,6 +49,8 @@ typedef NS_ENUM(NSInteger, AyhamAxis) {
 
 /// Call once at launch: registers preferences and (on iOS) starts the debugger-attach simulation used for JIT.
 + (void)bootstrap;
+/// YES when the OS currently allows run-time code generation (a debugger is attached to this process).
++ (BOOL)jitEnabled;
 
 #pragma mark Library
 + (NSString*)gamesDirectory;

@@ -9,7 +9,7 @@
 "library.importing" = "Importing…";
 "library.scanning" = "Scanning library…";
 "library.empty.title" = "No games yet";
-"library.empty.body" = "Import ISO, CHD or other disc images you own from the Files app, or copy them into the Ayham PS2 folder using Files.";
+"library.empty.body" = "Tap + to pick disc images or a whole folder. You can also use Open in… on a game file in the Files app, drag files in, or copy them into the Ayham PS2 folder in Files.";
 "import.failed" = "Import problem";
 "import.unsupported" = "Unsupported file:";
 "common.ok" = "OK";
@@ -105,3 +105,8 @@
 "controller.keyboard" = "Gamepad in keyboard mode detected";
 "controller.keyboard.footer" = "Controllers that pair as a Bluetooth keyboard use this fixed layout. Button mapping above applies to real game controllers only.";
 "import.needscue" = "A .bin file was copied but there is no .cue file with it. Import the .cue together with its .bin file(s) so the game can be listed.";
+"jit.ok" = "JIT is enabled";
+"jit.title" = "JIT is not enabled";
+"jit.body" = "PS2 games can only run while JIT is enabled for this app. Enable it with StikDebug (iOS 17.4+), SideStore/AltStore or AltServer, then return here. This message disappears by itself.";
+"jit.recheck" = "Check again";
+"jit.copyid" = "Copy bundle ID";

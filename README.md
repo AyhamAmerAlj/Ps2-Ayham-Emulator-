@@ -88,3 +88,17 @@ overlay/Source/ui_ayham/
 ## License
 
 Ayham PS2 front-end code: BSD-2-Clause (see `LICENSE`). Play! is © Jean-Philip Desjardins, BSD-2-Clause; see `THIRD_PARTY_NOTICES.md`. "PlayStation" is a trademark of Sony Interactive Entertainment; this project is unaffiliated.
+
+---
+
+## إضافة الألعاب بسهولة / Easy game import
+
+- زر **+** → اختر ملفات أو **مجلد كامل** / Tap **+** and pick files or a whole folder.
+- من تطبيق الملفات: اضغط على اللعبة → مشاركة → **Ayham PS2** / In Files: share → **Ayham PS2**.
+- انسخ الملفات مباشرة إلى مجلد **Ayham PS2** داخل الملفات؛ تظهر تلقائياً عند فتح التطبيق / Copy straight into the *Ayham PS2* folder in Files; they appear on next open.
+- سحب وإفلات (iPad / Split View) / Drag & drop.
+
+## JIT
+
+التطبيق **لا يستطيع** تفعيل JIT لنفسه (قيد من iOS). يعرض التطبيق حالة JIT ويخبرك إذا كان مطفياً. فعّله بـ StikDebug أو SideStore/AltStore/AltServer ثم تختفي الرسالة تلقائياً.
+The app cannot enable JIT on itself (an iOS restriction). It shows the live JIT status and tells you when it is off; enable it with StikDebug, SideStore/AltStore or AltServer.

@@ -5,6 +5,7 @@
 #import <OpenGLES/EAGL.h>
 
 #include <atomic>
+#include <unistd.h>
 #include <chrono>
 #include <functional>
 #include <future>
@@ -31,6 +32,10 @@
 #endif
 #include "DebuggerSimulator.h"
 #include "PreferenceDefs.h"
+
+extern "C" int csops(pid_t pid, unsigned int ops, void* useraddr, size_t usersize);
+#define AYHAM_CS_OPS_STATUS 0
+#define AYHAM_CS_DEBUGGED 0x10000000
 
 #pragma mark - Globals
 
@@ -185,6 +190,13 @@ static PS2::CControllerInfo::BUTTON MapAxis(AyhamAxis a)
 		CGSH_OpenGL::RegisterPreferences();
 		CGSHandler::RegisterPreferences();
 	});
+}
+
++ (BOOL)jitEnabled
+{
+	int flags = 0;
+	if(csops(getpid(), AYHAM_CS_OPS_STATUS, &flags, sizeof(flags)) != 0) return NO;
+	return (flags & AYHAM_CS_DEBUGGED) != 0;
 }
 
 #pragma mark Library

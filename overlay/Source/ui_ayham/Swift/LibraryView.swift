@@ -2,11 +2,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct RootView: View {
+    @EnvironmentObject var library: LibraryStore
     var body: some View {
         TabView {
             LibraryView().tabItem { Label("tab.library", systemImage: "square.grid.2x2.fill") }
             SettingsView().tabItem { Label("tab.settings", systemImage: "slider.horizontal.3") }
         }
+        .onOpenURL { url in library.importFiles([url]) }   // "Open in Ayham PS2" from the Files app / share sheet
     }
 }
 
@@ -16,6 +18,9 @@ struct LibraryView: View {
     @State private var query = ""
     @State private var playing: Game?
     @State private var selected: Game?
+    @State private var jitOn = AyhamEngine.jitEnabled()
+    @Environment(\.scenePhase) private var scenePhase
+    private let jitTimer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
 
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: 16)]
 
@@ -29,6 +34,7 @@ struct LibraryView: View {
                 AuroraBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
+                        JITBanner(enabled: jitOn) { jitOn = AyhamEngine.jitEnabled() }
                         if let g = library.continuePlaying, query.isEmpty {
                             ContinueCard(game: g) { playing = g }
                         }
@@ -66,7 +72,7 @@ struct LibraryView: View {
                     Button { showImporter = true } label: { Image(systemName: "plus") }
                 }
             }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { library.importFiles(urls) }
             }
             .alert("import.failed", isPresented: Binding(get: { library.importError != nil },
@@ -78,6 +84,18 @@ struct LibraryView: View {
             }
             .fullScreenCover(item: $playing) { PlayerView(game: $0) }
             .task { if library.games.isEmpty { library.rescan() } }
+            .onReceive(jitTimer) { _ in jitOn = AyhamEngine.jitEnabled() }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active { jitOn = AyhamEngine.jitEnabled(); library.rescan() }   // picks up files added in Files
+            }
+            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                for p in providers {
+                    _ = p.loadObject(ofClass: URL.self) { url, _ in
+                        if let url { DispatchQueue.main.async { library.importFiles([url]) } }
+                    }
+                }
+                return true
+            }
             .refreshable { library.rescan() }
         }
     }
@@ -220,5 +238,26 @@ private struct InfoRow: View {
             Spacer()
             Text(value).multilineTextAlignment(.trailing).textSelection(.enabled)
         }.font(.subheadline)
+    }
+}
+
+struct JITBanner: View {
+    let enabled: Bool
+    let recheck: () -> Void
+    var body: some View {
+        if enabled {
+            Label("jit.ok", systemImage: "bolt.fill").font(.footnote).foregroundStyle(.green)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("jit.title", systemImage: "bolt.slash.fill").font(.headline)
+                Text("jit.body").font(.footnote).foregroundStyle(.secondary)
+                HStack {
+                    Button("jit.recheck", action: recheck).buttonStyle(GlassButtonStyle())
+                    Button("jit.copyid") { UIPasteboard.general.string = Bundle.main.bundleIdentifier }
+                        .buttonStyle(GlassButtonStyle())
+                }
+            }
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass(cornerRadius: 24)
+        }
     }
 }
